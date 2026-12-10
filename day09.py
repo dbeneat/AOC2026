@@ -1,4 +1,4 @@
-with open("data/input09.txt") as f:
+with open("data/test09.txt") as f:
     L=f.readlines()
     L=[list(x.strip()) for x in L]
 
@@ -8,37 +8,49 @@ def get(i,j):
         return "#"
     return L[i][j]
 
-
-def connU(i,j):return get(i-1,j) in ["7","|","F"]
-def connD(i,j):return get(i+1,j) in ["J","|","L"]
-def connL(i,j):return get(i,j-1) in ["L","-","F"]
-def connR(i,j):return get(i,j+1) in ["J","-","7"]
-def obsU(i,j):return get(i-1,j) in ["J","-","L","#"]
-def obsD(i,j):return get(i+1,j) in ["7","-","F","#"]
-def obsL(i,j):return get(i,j-1) in ["J","|","7","#"]
-def obsR(i,j):return get(i,j+1) in ["L","|","F","#"]
-
+neigh={}
+for i,line in enumerate(L):
+    for j,x in enumerate(line):
+        c=L[i][j]
+        if c=="#":neigh[(i,j)]=set()
+        if c==".":neigh[(i,j)]={(i-1,j),(i+1,j),(i,j-1),(i,j+1)}
+        if c=="F":neigh[(i,j)]={(i+1,j),(i,j+1)}
+        if c=="7":neigh[(i,j)]={(i,j-1),(i+1,j)}
+        if c=="L":neigh[(i,j)]={(i-1,j),(i,j+1)}
+        if c=="J":neigh[(i,j)]={(i,j-1),(i-1,j)}
+        if c=="-":neigh[(i,j)]={(i,j-1),(i,j+1)}
+        if c=="|":neigh[(i,j)]={(i-1,j),(i+1,j)}
 
 def deduce():
     while True:
         changed=False
         for i,line in enumerate(L):
             for j,x in enumerate(line):
-                if x!=".":continue
-                u,d,l,r=connU(i,j),connD(i,j),connL(i,j),connR(i,j)
-                if (u,d,l,r)==(0,1,0,1):L[i][j]="F";changed=True
-                if (u,d,l,r)==(0,1,1,0):L[i][j]="7";changed=True
-                if (u,d,l,r)==(1,0,0,1):L[i][j]="L";changed=True
-                if (u,d,l,r)==(1,0,1,0):L[i][j]="J";changed=True
-                if (u,d,l,r)==(0,0,1,1):L[i][j]="-";changed=True
-                if (u,d,l,r)==(1,1,0,0):L[i][j]="|";changed=True
-                u,d,l,r=obsU(i,j),obsD(i,j),obsL(i,j),obsR(i,j)
-                if (u,d,l,r)==(0,1,0,1):L[i][j]="J";changed=True
-                if (u,d,l,r)==(0,1,1,0):L[i][j]="L";changed=True
-                if (u,d,l,r)==(1,0,0,1):L[i][j]="7";changed=True
-                if (u,d,l,r)==(1,0,1,0):L[i][j]="F";changed=True
-                if (u,d,l,r)==(0,0,1,1):L[i][j]="|";changed=True
-                if (u,d,l,r)==(1,1,0,0):L[i][j]="-";changed=True
+                if L[i][j] not in [".","#"]:continue
+                N=list(neigh[(i,j)])
+                for u in N:
+                    if (i,j) not in neigh.get(u,set()):
+                        neigh[(i,j)].discard(u)
+                        print("...remove",i,j)
+                        changed=True
+                F=set()
+                for p in neigh[(i,j)]:
+                    if len(neigh.get(p,set()))==2:F.add(p)
+                if len(F)==2:
+                    neigh[(i,j)]=F
+                N=neigh[(i,j)]
+                if len(neigh[(i,j)])==2:
+                    if N=={(i+1,j),(i,j+1)}:L[i][j]="F"
+                    if N=={(i,j-1),(i+1,j)}:L[i][j]="7"
+                    if N=={(i-1,j),(i,j+1)}:L[i][j]="L"
+                    if N=={(i,j-1),(i-1,j)}:L[i][j]="J"
+                    if N=={(i,j-1),(i,j+1)}:L[i][j]="-"
+                    if N=={(i-1,j),(i+1,j)}:L[i][j]="|"
+                    changed=True
+        print(neigh[(0,0)])
+        for line in L:
+            print(line)
+        print()
         if not changed:break
 
 T={".":0,"#":0,"|":2,"-":3,"F":5,"7":7,"L":11,"J":13}
@@ -50,6 +62,6 @@ def cost():
     return c
 
 deduce()
-for line in L:
-    print(line)
+for i,line in enumerate(L):
+    print([(c,len(neigh[(i,j)])) for j,c in enumerate(line)])
 print(cost())
